@@ -21,10 +21,10 @@ const questions = [
   question: "你觉得哪类科目最需要集中注意力？",
   icon: Brain,
   options: [
-  { value: "math", label: "数学/物理" },
-  { value: "language", label: "语文/英语" },
-  { value: "science", label: "化学/生物" },
-  { value: "social", label: "历史/政治/地理" }]
+  { value: "math", label: "数学" },
+  { value: "language", label: "语文" },
+  { value: "science", label: "英语" },
+  { value: "social", label: "物理" }]
 
 },
 {
