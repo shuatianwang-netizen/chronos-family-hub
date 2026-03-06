@@ -36,6 +36,11 @@ const questions = [
       { value: "chinese", label: "语文" },
       { value: "english", label: "英语" },
       { value: "physics", label: "物理" },
+      { value: "chemistry", label: "化学" },
+      { value: "biology", label: "生物" },
+      { value: "geography", label: "地理" },
+      { value: "politics", label: "政治" },
+      { value: "history", label: "历史" },
     ],
   },
   {
@@ -47,6 +52,11 @@ const questions = [
       { value: "chinese", label: "语文" },
       { value: "english", label: "英语" },
       { value: "physics", label: "物理" },
+      { value: "chemistry", label: "化学" },
+      { value: "biology", label: "生物" },
+      { value: "geography", label: "地理" },
+      { value: "politics", label: "政治" },
+      { value: "history", label: "历史" },
     ],
   },
   {

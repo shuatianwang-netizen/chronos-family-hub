@@ -6,7 +6,6 @@ import AICompanion from "@/components/AICompanion";
 import EmotionTracker from "@/components/EmotionTracker";
 import LearningQuestionnaire from "@/components/LearningQuestionnaire";
 import SchedulePlanner from "@/components/SchedulePlanner";
-import Leaderboard from "@/components/Leaderboard";
 import ParentCompanion from "@/components/ParentCompanion";
 import EmotionAlert from "@/components/EmotionAlert";
 import BehaviorGuide from "@/components/BehaviorGuide";
@@ -87,7 +86,6 @@ const Index = () => {
               </div>
               <div className="space-y-8">
                 <SchedulePlanner />
-                <Leaderboard />
               </div>
             </div>
           </div>) : (
