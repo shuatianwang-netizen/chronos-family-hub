@@ -37,19 +37,19 @@ const Index = () => {
           <div className="flex items-center gap-3">
             <div className="flex items-center gap-2 rounded-full bg-muted px-4 py-2">
               <GraduationCap
-                className={`h-4 w-4 transition-colors ${!isParentMode ? "text-primary" : "text-muted-foreground"}`}
-              />
+                className={`h-4 w-4 transition-colors ${!isParentMode ? "text-primary" : "text-muted-foreground"}`} />
+              
               <Label htmlFor="mode-switch" className="text-xs cursor-pointer select-none">
                 {isParentMode ? "家长模式" : "学生模式"}
               </Label>
               <Switch
                 id="mode-switch"
                 checked={isParentMode}
-                onCheckedChange={setIsParentMode}
-              />
+                onCheckedChange={setIsParentMode} />
+              
               <Users
-                className={`h-4 w-4 transition-colors ${isParentMode ? "text-primary" : "text-muted-foreground"}`}
-              />
+                className={`h-4 w-4 transition-colors ${isParentMode ? "text-primary" : "text-muted-foreground"}`} />
+              
             </div>
           </div>
         </div>
@@ -58,17 +58,17 @@ const Index = () => {
       {/* Slogan Banner */}
       <div className="gradient-hero border-b">
         <div className="container mx-auto px-4 py-6 text-center">
-          <p className="text-sm text-muted-foreground italic font-display">
-            "用 AI 的理性，守护家庭的感性。"
-          </p>
+          
+
+          
         </div>
       </div>
 
       {/* Main Content */}
       <main className="container mx-auto px-4 py-8 max-w-6xl">
         {!isParentMode ? (
-          /* Student Dashboard */
-          <div className="animate-fade-in space-y-8">
+        /* Student Dashboard */
+        <div className="animate-fade-in space-y-8">
             <div>
               <h2 className="text-2xl font-display font-bold mb-1">🎓 学生工作台</h2>
               <p className="text-sm text-muted-foreground">
@@ -90,10 +90,10 @@ const Index = () => {
                 <Leaderboard />
               </div>
             </div>
-          </div>
-        ) : (
-          /* Parent Dashboard */
-          <div className="animate-fade-in space-y-8">
+          </div>) : (
+
+        /* Parent Dashboard */
+        <div className="animate-fade-in space-y-8">
             <div>
               <h2 className="text-2xl font-display font-bold mb-1">👨‍👩‍👧 家长引导台</h2>
               <p className="text-sm text-muted-foreground">科学陪伴，温暖守护</p>
@@ -113,8 +113,8 @@ const Index = () => {
                 <ResourceRecommendation />
               </div>
             </div>
-          </div>
-        )}
+          </div>)
+        }
       </main>
 
       {/* Footer */}
@@ -125,8 +125,8 @@ const Index = () => {
           </p>
         </div>
       </footer>
-    </div>
-  );
+    </div>);
+
 };
 
 export default Index;
