@@ -12,8 +12,8 @@ const questions = [
     icon: Sun,
     options: [
       { value: "early_bird", label: "🌅 早起型 (5:30-6:30起床)" },
-      { value: "moderate", label: "☀️ 正常型 (6:30-7:30起床)" },
-      { value: "night_owl", label: "🌙 夜猫子型 (7:30后起床)" },
+      { value: "moderate", label: "☀️ 正常型 (6:30-8:30起床)" },
+      { value: "night_owl", label: "🌙 夜猫子型 (8:30后起床)" },
     ],
   },
   {
@@ -54,7 +54,7 @@ const questions = [
     question: "你更偏好哪种学习方式？",
     icon: BookOpen,
     options: [
-      { value: "reading", label: "📖 阅读笔记" },
+      { value: "reading", label: "📖 阅读书籍" },
       { value: "practice", label: "✍️ 刷题练习" },
       { value: "discussion", label: "💬 讨论交流" },
       { value: "video", label: "🎥 视频/音频学习" },
