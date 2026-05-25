@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Activity, Watch, Hand, Info } from "lucide-react";
+import { saveMoodLog } from "@/lib/supabase";
 
 const emotions = [
   { id: "anxious", label: "焦虑", emoji: "😰", color: "bg-morandi-lavender/30 border-morandi-lavender" },
@@ -19,17 +20,35 @@ const severityLevels = [
 
 interface EmotionTrackerProps {
   onEmotionChange?: (emotion: string, severity: string) => void;
+  onMoodSaved?: () => void;
 }
 
-const EmotionTracker = ({ onEmotionChange }: EmotionTrackerProps) => {
+const EmotionTracker = ({ onEmotionChange, onMoodSaved }: EmotionTrackerProps) => {
   const [selectedEmotion, setSelectedEmotion] = useState<string | null>(null);
   const [severity, setSeverity] = useState<string | null>(null);
   const [submitted, setSubmitted] = useState(false);
+  const [isSaving, setIsSaving] = useState(false);
+  const [saveError, setSaveError] = useState<string | null>(null);
 
-  const handleSubmit = () => {
-    if (selectedEmotion && severity) {
+  const handleSubmit = async () => {
+    if (!selectedEmotion || !severity) return;
+    setIsSaving(true);
+    setSaveError(null);
+    try {
+      await saveMoodLog(selectedEmotion, severity);
       setSubmitted(true);
       onEmotionChange?.(selectedEmotion, severity);
+      onMoodSaved?.();
+    } catch (err) {
+      setSaveError("保存失败，请稍后重试");
+      console.error(
+        "[EmotionTracker] 保存情绪到 Supabase mood_logs 表失败:",
+        err instanceof Error ? err.message : err,
+        "\n完整错误:",
+        err
+      );
+    } finally {
+      setIsSaving(false);
     }
   };
 
@@ -37,6 +56,7 @@ const EmotionTracker = ({ onEmotionChange }: EmotionTrackerProps) => {
     setSelectedEmotion(null);
     setSeverity(null);
     setSubmitted(false);
+    setSaveError(null);
     onEmotionChange?.("default", "");
   };
 
@@ -132,9 +152,18 @@ const EmotionTracker = ({ onEmotionChange }: EmotionTrackerProps) => {
 
           {/* Submit */}
           {selectedEmotion && severity && (
-            <Button onClick={handleSubmit} className="w-full animate-fade-in rounded-xl">
-              记录这份感受
-            </Button>
+            <div className="space-y-2 animate-fade-in">
+              {saveError && (
+                <p className="text-xs text-destructive">{saveError}</p>
+              )}
+              <Button
+                onClick={handleSubmit}
+                disabled={isSaving}
+                className="w-full rounded-xl"
+              >
+                {isSaving ? "保存中..." : "记录这份感受"}
+              </Button>
+            </div>
           )}
         </>
       )}

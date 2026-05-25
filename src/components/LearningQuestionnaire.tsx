@@ -2,97 +2,120 @@ import { useState } from "react";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
-import { CheckCircle, Clock, Brain, BookOpen, Sun, Moon, Zap, Timer } from "lucide-react";
-import { Slider } from "@/components/ui/slider";
+import { Checkbox } from "@/components/ui/checkbox";
+import { CheckCircle, Clock, Brain, Sun, Moon } from "lucide-react";
+import { Input } from "@/components/ui/input";
+import { saveStudentPreferences } from "@/lib/supabase";
 
-const questions = [
-  {
-    id: "chronotype",
-    question: "你是哪种作息类型？",
-    icon: Sun,
-    options: [
-      { value: "early_bird", label: "🌅 早起型 (5:30-6:30起床)" },
-      { value: "moderate", label: "☀️ 正常型 (6:30-8:30起床)" },
-      { value: "night_owl", label: "🌙 夜猫子型 (8:30后起床)" },
-    ],
-  },
-  {
-    id: "peak_time",
-    question: "你觉得什么时候学习效率最高？",
-    icon: Clock,
-    options: [
-      { value: "morning", label: "清晨 (6:00-9:00)" },
-      { value: "midday", label: "上午 (9:00-12:00)" },
-      { value: "afternoon", label: "下午 (14:00-17:00)" },
-      { value: "evening", label: "晚上 (19:00-22:00)" },
-    ],
-  },
-  {
-    id: "hard_subject",
-    question: "哪些科目最需要你集中注意力？(选择最难的)",
-    icon: Brain,
-    options: [
-      { value: "math", label: "数学" },
-      { value: "chinese", label: "语文" },
-      { value: "english", label: "英语" },
-      { value: "physics", label: "物理" },
-      { value: "chemistry", label: "化学" },
-      { value: "biology", label: "生物" },
-      { value: "geography", label: "地理" },
-      { value: "politics", label: "政治" },
-      { value: "history", label: "历史" },
-    ],
-  },
-  {
-    id: "easy_subject",
-    question: "哪些科目对你来说相对轻松？",
-    icon: Zap,
-    options: [
-      { value: "math", label: "数学" },
-      { value: "chinese", label: "语文" },
-      { value: "english", label: "英语" },
-      { value: "physics", label: "物理" },
-      { value: "chemistry", label: "化学" },
-      { value: "biology", label: "生物" },
-      { value: "geography", label: "地理" },
-      { value: "politics", label: "政治" },
-      { value: "history", label: "历史" },
-    ],
-  },
-  {
-    id: "study_style",
-    question: "你更偏好哪种学习方式？",
-    icon: BookOpen,
-    options: [
-      { value: "reading", label: "📖 阅读书籍" },
-      { value: "practice", label: "✍️ 刷题练习" },
-      { value: "discussion", label: "💬 讨论交流" },
-      { value: "video", label: "🎥 视频/音频学习" },
-    ],
-  },
-  {
-    id: "break_style",
-    question: "学习间隙你喜欢怎样休息？",
-    icon: Moon,
-    options: [
-      { value: "nap", label: "😴 小睡一会" },
-      { value: "walk", label: "🚶 散步走动" },
-      { value: "music", label: "🎵 听音乐" },
-      { value: "social", label: "💬 和朋友聊天" },
-    ],
-  },
+const SUBJECT_OPTIONS = [
+  { value: "math", label: "数学" },
+  { value: "chinese", label: "语文" },
+  { value: "english", label: "英语" },
+  { value: "physics", label: "物理" },
+  { value: "chemistry", label: "化学" },
+  { value: "biology", label: "生物" },
+  { value: "geography", label: "地理" },
+  { value: "politics", label: "政治" },
+  { value: "history", label: "历史" },
 ];
 
-const LearningQuestionnaire = () => {
-  const [answers, setAnswers] = useState<Record<string, string>>({});
-  const [focusDuration, setFocusDuration] = useState([45]);
-  const [submitted, setSubmitted] = useState(false);
-  const [currentStep, setCurrentStep] = useState(0);
+const PEAK_TIME_OPTIONS = [
+  { value: "morning", label: "清晨 (6:00-9:00)" },
+  { value: "midday", label: "上午 (9:00-12:00)" },
+  { value: "afternoon", label: "下午 (14:00-17:00)" },
+  { value: "evening", label: "晚上 (19:00-22:00)" },
+];
 
-  const handleSubmit = () => {
-    if (Object.keys(answers).length === questions.length) {
+export interface QuestionnairePrefsPayload {
+  learning_type: string;
+  tough_subjects: string[];
+  peak_hours: string[];
+  school_start: string;
+  school_end: string;
+  lunch_time: string;
+  dinner_time: string;
+}
+
+interface LearningQuestionnaireProps {
+  onSaveSuccess?: (prefs: QuestionnairePrefsPayload) => Promise<void>;
+  onReset?: () => void;
+  onSaveError?: () => void;
+}
+
+const LearningQuestionnaire = ({ onSaveSuccess, onReset, onSaveError }: LearningQuestionnaireProps) => {
+  const [learningStyle, setLearningStyle] = useState<"early_bird" | "night_owl" | "">("");
+  const [peakTimes, setPeakTimes] = useState<string[]>([]);
+  const [challengingSubjects, setChallengingSubjects] = useState<string[]>([]);
+  const [isSaving, setIsSaving] = useState(false);
+  const [schoolStart, setSchoolStart] = useState("07:30");
+  const [schoolEnd, setSchoolEnd] = useState("17:00");
+  const [lunchTime, setLunchTime] = useState("12:00");
+  const [dinnerTime, setDinnerTime] = useState("18:00");
+  const [submitted, setSubmitted] = useState(false);
+
+  const togglePeakTime = (value: string) => {
+    setPeakTimes((prev) =>
+      prev.includes(value) ? prev.filter((t) => t !== value) : [...prev, value]
+    );
+  };
+
+  const toggleSubject = (value: string) => {
+    setChallengingSubjects((prev) =>
+      prev.includes(value) ? prev.filter((s) => s !== value) : [...prev, value]
+    );
+  };
+
+  const canSubmit =
+    learningStyle && peakTimes.length > 0 && challengingSubjects.length > 0;
+
+  const handleSubmit = async () => {
+    if (!canSubmit) return;
+    setIsSaving(true);
+    const learningType = learningStyle as "early_bird" | "night_owl";
+    try {
+      const payload: QuestionnairePrefsPayload = {
+        learning_type: learningType,
+        peak_hours: peakTimes,
+        tough_subjects: challengingSubjects,
+        school_start: schoolStart,
+        school_end: schoolEnd,
+        lunch_time: lunchTime,
+        dinner_time: dinnerTime,
+      };
+      await saveStudentPreferences({
+        learning_type: payload.learning_type,
+        peak_hours: payload.peak_hours,
+        tough_subjects: payload.tough_subjects,
+        school_start: payload.school_start,
+        school_end: payload.school_end,
+        lunch_time: payload.lunch_time,
+        dinner_time: payload.dinner_time,
+      });
+      await onSaveSuccess?.(payload);
       setSubmitted(true);
+    } catch (err) {
+      console.error(
+        "[LearningQuestionnaire] 提交问卷失败，未保存到 student_preferences:",
+        err instanceof Error ? err.message : err,
+        "\n完整错误:",
+        err
+      );
+      onSaveError?.();
+    } finally {
+      setIsSaving(false);
     }
+  };
+
+  const handleReset = () => {
+    setLearningStyle("");
+    setPeakTimes([]);
+    setChallengingSubjects([]);
+    setSchoolStart("07:30");
+    setSchoolEnd("17:00");
+    setLunchTime("12:00");
+    setDinnerTime("18:00");
+    setSubmitted(false);
+    onReset?.();
   };
 
   if (submitted) {
@@ -101,16 +124,12 @@ const LearningQuestionnaire = () => {
         <CheckCircle className="mx-auto h-14 w-14 text-success" />
         <h3 className="text-lg font-semibold">问卷已提交！</h3>
         <p className="text-muted-foreground text-sm">
-          AI 正在根据你的学习偏好生成个性化日程...
+          已根据你的学习习惯生成动态学习规划
         </p>
         <Button
           variant="outline"
           className="mt-4 rounded-xl"
-          onClick={() => {
-            setSubmitted(false);
-            setAnswers({});
-            setCurrentStep(0);
-          }}
+          onClick={handleReset}
         >
           重新填写
         </Button>
@@ -118,101 +137,165 @@ const LearningQuestionnaire = () => {
     );
   }
 
-  const progress = (Object.keys(answers).length / (questions.length + 1)) * 100;
-
   return (
     <div className="space-y-5">
-      <div className="flex items-center justify-between">
-        <div className="flex items-center gap-2">
-          <Brain className="h-5 w-5 text-primary" />
-          <h3 className="text-lg font-semibold">学习偏好问卷</h3>
-        </div>
-        <span className="text-xs text-muted-foreground bg-muted px-2 py-1 rounded-full">
-          {Object.keys(answers).length}/{questions.length + 1} 已完成
-        </span>
+      <div className="flex items-center gap-2">
+        <Brain className="h-5 w-5 text-primary" />
+        <h3 className="text-lg font-semibold">学习资料与习惯评测</h3>
       </div>
+      <p className="text-xs text-muted-foreground -mt-2">
+        了解你的学习节奏与资料使用习惯，为动态规划提供依据
+      </p>
 
-      {/* Progress bar */}
-      <div className="w-full h-1.5 bg-muted rounded-full overflow-hidden">
-        <div
-          className="h-full bg-primary rounded-full transition-all duration-500"
-          style={{ width: `${progress}%` }}
-        />
-      </div>
-
-      {/* Questions */}
-      {questions.map((q, i) => {
-        const Icon = q.icon;
-        return (
-          <div
-            key={q.id}
-            className="rounded-2xl bg-card p-5 shadow-soft animate-fade-in"
-            style={{ animationDelay: `${i * 80}ms` }}
-          >
-            <div className="flex items-center gap-2 mb-3">
-              <Icon className="h-4 w-4 text-morandi-blue" />
-              <p className="font-medium text-sm">{q.question}</p>
-            </div>
-            <RadioGroup
-              value={answers[q.id] || ""}
-              onValueChange={(v) => setAnswers({ ...answers, [q.id]: v })}
-              className={`grid gap-2 ${q.options.length <= 3 ? "grid-cols-1 sm:grid-cols-3" : "grid-cols-2"}`}
-            >
-              {q.options.map((opt) => (
-                <div
-                  key={opt.value}
-                  className={`flex items-center space-x-2 rounded-xl border p-3 transition-all cursor-pointer ${
-                    answers[q.id] === opt.value
-                      ? "border-primary bg-primary/5"
-                      : "border-transparent bg-muted/40 hover:bg-muted/70"
-                  }`}
-                >
-                  <RadioGroupItem value={opt.value} id={`${q.id}-${opt.value}`} />
-                  <Label
-                    htmlFor={`${q.id}-${opt.value}`}
-                    className="text-sm cursor-pointer flex-1"
-                  >
-                    {opt.label}
-                  </Label>
-                </div>
-              ))}
-            </RadioGroup>
+      <div className="rounded-2xl bg-card p-5 shadow-soft space-y-4">
+        {/* 1. 学习风格 */}
+        <div className="space-y-2">
+          <div className="flex items-center gap-2">
+            <Sun className="h-4 w-4 text-morandi-blue" />
+            <p className="font-medium text-sm">你的学习风格是什么？</p>
           </div>
-        );
-      })}
-
-      {/* Focus duration slider */}
-      <div className="rounded-2xl bg-card p-5 shadow-soft animate-fade-in">
-        <div className="flex items-center gap-2 mb-3">
-          <Timer className="h-4 w-4 text-morandi-blue" />
-          <p className="font-medium text-sm">你一次能集中注意力多久？</p>
+          <RadioGroup
+            value={learningStyle}
+            onValueChange={(v) => setLearningStyle(v as "early_bird" | "night_owl")}
+            className="grid grid-cols-2 gap-2"
+          >
+            <div
+              className={`flex items-center space-x-2 rounded-xl border p-3 transition-all cursor-pointer ${
+                learningStyle === "early_bird"
+                  ? "border-primary bg-primary/5"
+                  : "border-transparent bg-muted/40 hover:bg-muted/70"
+              }`}
+            >
+              <RadioGroupItem value="early_bird" id="early_bird" />
+              <Label htmlFor="early_bird" className="cursor-pointer flex-1">
+                🌅 早起型
+              </Label>
+            </div>
+            <div
+              className={`flex items-center space-x-2 rounded-xl border p-3 transition-all cursor-pointer ${
+                learningStyle === "night_owl"
+                  ? "border-primary bg-primary/5"
+                  : "border-transparent bg-muted/40 hover:bg-muted/70"
+              }`}
+            >
+              <RadioGroupItem value="night_owl" id="night_owl" />
+              <Label htmlFor="night_owl" className="cursor-pointer flex-1">
+                🌙 深夜型
+              </Label>
+            </div>
+          </RadioGroup>
         </div>
-        <div className="px-2 space-y-3">
-          <Slider
-            value={focusDuration}
-            onValueChange={(v) => {
-              setFocusDuration(v);
-              setAnswers({ ...answers, focus_duration: String(v[0]) });
-            }}
-            min={15}
-            max={120}
-            step={5}
-            className="w-full"
-          />
-          <div className="flex justify-between text-xs text-muted-foreground">
-            <span>15分钟</span>
-            <span className="font-semibold text-primary text-sm">{focusDuration[0]} 分钟</span>
-            <span>120分钟</span>
+
+        {/* 2. 脑子最清醒时段 */}
+        <div className="space-y-2">
+          <div className="flex items-center gap-2">
+            <Clock className="h-4 w-4 text-morandi-blue" />
+            <p className="font-medium text-sm">你通常在哪些时段感觉脑子最清醒？</p>
+          </div>
+          <div className="grid grid-cols-2 gap-2">
+            {PEAK_TIME_OPTIONS.map((opt) => (
+              <div
+                key={opt.value}
+                className={`flex items-center space-x-2 rounded-xl border p-3 transition-all cursor-pointer ${
+                  peakTimes.includes(opt.value)
+                    ? "border-primary bg-primary/5"
+                    : "border-transparent bg-muted/40 hover:bg-muted/70"
+                }`}
+                onClick={() => togglePeakTime(opt.value)}
+              >
+                <Checkbox
+                  id={`peak-${opt.value}`}
+                  checked={peakTimes.includes(opt.value)}
+                  onCheckedChange={() => togglePeakTime(opt.value)}
+                />
+                <Label htmlFor={`peak-${opt.value}`} className="cursor-pointer flex-1 text-sm">
+                  {opt.label}
+                </Label>
+              </div>
+            ))}
+          </div>
+        </div>
+
+        {/* 3. 最有挑战科目 */}
+        <div className="space-y-2">
+          <div className="flex items-center gap-2">
+            <Moon className="h-4 w-4 text-morandi-blue" />
+            <p className="font-medium text-sm">目前哪几个科目让你感到最有挑战？</p>
+          </div>
+          <div className="grid grid-cols-3 gap-2">
+            {SUBJECT_OPTIONS.map((opt) => (
+              <div
+                key={opt.value}
+                className={`flex items-center space-x-2 rounded-xl border p-2.5 transition-all cursor-pointer ${
+                  challengingSubjects.includes(opt.value)
+                    ? "border-primary bg-primary/5"
+                    : "border-transparent bg-muted/40 hover:bg-muted/70"
+                }`}
+                onClick={() => toggleSubject(opt.value)}
+              >
+                <Checkbox
+                  id={`subj-${opt.value}`}
+                  checked={challengingSubjects.includes(opt.value)}
+                  onCheckedChange={() => toggleSubject(opt.value)}
+                />
+                <Label htmlFor={`subj-${opt.value}`} className="cursor-pointer flex-1 text-xs">
+                  {opt.label}
+                </Label>
+              </div>
+            ))}
+          </div>
+        </div>
+
+        {/* 固定时间 */}
+        <div className="space-y-2 pt-2 border-t">
+          <p className="font-medium text-sm">学校固定时间</p>
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+            <div>
+              <label className="text-xs text-muted-foreground">上学</label>
+              <Input
+                type="time"
+                value={schoolStart}
+                onChange={(e) => setSchoolStart(e.target.value)}
+                className="rounded-xl text-xs h-8"
+              />
+            </div>
+            <div>
+              <label className="text-xs text-muted-foreground">放学</label>
+              <Input
+                type="time"
+                value={schoolEnd}
+                onChange={(e) => setSchoolEnd(e.target.value)}
+                className="rounded-xl text-xs h-8"
+              />
+            </div>
+            <div>
+              <label className="text-xs text-muted-foreground">午餐</label>
+              <Input
+                type="time"
+                value={lunchTime}
+                onChange={(e) => setLunchTime(e.target.value)}
+                className="rounded-xl text-xs h-8"
+              />
+            </div>
+            <div>
+              <label className="text-xs text-muted-foreground">晚餐</label>
+              <Input
+                type="time"
+                value={dinnerTime}
+                onChange={(e) => setDinnerTime(e.target.value)}
+                className="rounded-xl text-xs h-8"
+              />
+            </div>
           </div>
         </div>
       </div>
 
       <Button
         onClick={handleSubmit}
-        disabled={Object.keys(answers).length < questions.length + 1}
+        disabled={!canSubmit || isSaving}
         className="w-full rounded-xl"
       >
-        提交问卷，生成专属日程
+        {isSaving ? "保存中..." : "提交评测，生成学习规划"}
       </Button>
     </div>
   );

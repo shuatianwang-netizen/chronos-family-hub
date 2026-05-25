@@ -22,9 +22,12 @@ const emotionResponses: Record<string, string> = {
 
 interface AICompanionProps {
   currentEmotion?: string;
+  moodSavedSuccess?: boolean;
+  scheduleGenerated?: boolean;
+  scheduleMessage?: string | null;
 }
 
-const AICompanion = ({ currentEmotion }: AICompanionProps) => {
+const AICompanion = ({ currentEmotion, moodSavedSuccess, scheduleGenerated, scheduleMessage }: AICompanionProps) => {
   const [messageIndex, setMessageIndex] = useState(0);
   const [isAnimating, setIsAnimating] = useState(false);
 
@@ -39,9 +42,13 @@ const AICompanion = ({ currentEmotion }: AICompanionProps) => {
     return () => clearInterval(interval);
   }, []);
 
-  const responseText = currentEmotion
-    ? emotionResponses[currentEmotion] || emotionResponses.default
-    : emotionResponses.default;
+  const responseText = scheduleGenerated
+    ? (scheduleMessage || "你的偏好我记下啦，正在为你量身定制日程...")
+    : moodSavedSuccess
+      ? "我已经收到你的小情绪啦，抱抱你！"
+      : currentEmotion
+        ? emotionResponses[currentEmotion] || emotionResponses.default
+        : emotionResponses.default;
 
   return (
     <div className="rounded-2xl bg-gradient-to-br from-morandi-warm/40 to-morandi-cream/60 p-6 shadow-soft">
